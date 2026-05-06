@@ -1,9 +1,12 @@
-import { Router } from "express";
-import { UserController } from "../controllers/UserController";
+import { Router } from 'express';
+import { userController } from '../controllers/UserController';
 
 const router = Router();
 
-router.post("/", UserController.create);
-router.get("/", UserController.getAll);
+router.get('/', userController.getAllUsers);
+router.get('/:id', userController.getUserById);
+router.post('/', userController.createUser);
+router.put('/:id', userController.updateUser);
+router.delete('/:id', userController.deleteUser);
 
 export default router;

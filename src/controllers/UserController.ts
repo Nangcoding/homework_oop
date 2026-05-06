@@ -1,34 +1,84 @@
-import { Request, Response } from "express";
-import { User } from "../models/UserModel";
+import { Request, Response } from 'express';
+import { BaseController } from './baseController';
+import { UserService } from '../service/User';
+import { UserData } from '../models/Use';
 
-export class UserController {
+export class UserController extends BaseController {
+    private readonly userService = new UserService();
 
-  // CREATE
-  static async create(req: Request, res: Response) {
-    try {
-      const { name, email } = req.body;
+    private parseUserId(idParam: string | string[] | undefined): number | null {
+        if (!idParam || Array.isArray(idParam)) {
+            return null;
+        }
 
-      const user = new User(name, email);
-      const result = await User.create(user);
-
-      res.status(201).json({
-        message: "User created",
-        data: result
-      });
-
-    } catch (error) {
-      res.status(500).json({ error: "Something went wrong" });
+        const id = Number.parseInt(idParam, 10);
+        return Number.isNaN(id) ? null : id;
     }
-  }
 
-  // GET ALL
-  static async getAll(req: Request, res: Response) {
-    try {
-      const users = await User.getAll();
-      res.json(users);
+    public getAllUsers = async (req: Request, res: Response): Promise<void> => {
+        await this.execute(res, async () => this.userService.getAllUsers());
+    };
 
-    } catch (error) {
-      res.status(500).json({ error: "Error fetching users" });
-    }
-  }
+    public getUserById = async (req: Request, res: Response): Promise<void> => {
+        await this.execute(res, async () => {
+            const id = this.parseUserId(req.params.id);
+            if (id === null) {
+                this.badRequest(res, 'Invalid user id');
+                return;
+            }
+
+            const user = await this.userService.getUserById(id);
+            if (!user) {
+                this.notFound(res, 'User not found');
+                return;
+            }
+            return user;
+        });
+    };
+
+    public createUser = async (req: Request, res: Response): Promise<void> => {
+        await this.execute(res, async () => {
+            const userData = req.body as Omit<UserData, 'id'>;
+            const user = await this.userService.createUser(userData);
+            res.status(201);
+            return user;
+        });
+    };
+
+    public updateUser = async (req: Request, res: Response): Promise<void> => {
+        await this.execute(res, async () => {
+            const id = this.parseUserId(req.params.id);
+            if (id === null) {
+                this.badRequest(res, 'Invalid user id');
+                return;
+            }
+
+            const userData = req.body as Omit<UserData, 'id'>;
+            const user = await this.userService.updateUser(id, userData);
+            if (!user) {
+                this.notFound(res, 'User not found');
+                return;
+            }
+            return user;
+        });
+    };
+
+    public deleteUser = async (req: Request, res: Response): Promise<void> => {
+        await this.execute(res, async () => {
+            const id = this.parseUserId(req.params.id);
+            if (id === null) {
+                this.badRequest(res, 'Invalid user id');
+                return;
+            }
+
+            const deleted = await this.userService.deleteUser(id);
+            if (!deleted) {
+                this.notFound(res, 'User not found');
+                return;
+            }
+            return { message: 'User deleted successfully' };
+        });
+    };
 }
+
+export const userController = new UserController();
